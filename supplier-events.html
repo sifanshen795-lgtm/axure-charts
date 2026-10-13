@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>供应商事件统计</title>
+  <!--
+    Axure RP 插入：
+    1. 拖入「内联框架」
+    2. 链接到外部网址：http://127.0.0.1:8765/supplier-events.html
+    3. 尺寸约 1440 × 900，边框 0，取消滚动条
+    口径：与客诉统计相同，本年有提交时间的事件单 32 张；（空）计入。
+  -->
+  <style>
+    :root {
+      --card-border: #5aa3e8;
+      --title: #2b73c9;
+      --muted: #90a4b8;
+      --text: #4a5b6c;
+      --bar: #5b9bd5;
+      --line: #e8eef5;
+      --axis: #c9d4e0;
+      --page: #f4f7fb;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--page);
+      color: var(--text);
+      font: 13px/1.4 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+    .card {
+      position: relative;
+      background: #fff;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px 12px;
+    }
+    .span2 { grid-column: span 2; }
+    .span3 { grid-column: span 3; }
+    .card-head {
+      position: relative;
+      height: 22px;
+      flex-shrink: 0;
+      margin-bottom: 4px;
+    }
+    .card-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--title);
+    }
+    .card-head .kind {
+      position: absolute;
+      left: 42%;
+      top: 2px;
+      transform: translateX(-50%);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .card.center-kind .kind { left: 50%; }
+    .card-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      gap: 8px;
+    }
+
+    .side-table {
+      width: 168px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 2px 0 4px 4px;
+    }
+    .side-table.wide { width: 196px; }
+    .side-table .th {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+      white-space: nowrap;
+    }
+    .side-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 0;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .side-row .name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .side-row .num {
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      color: #5c6e80;
+    }
+
+    .hbar-wrap, .top8 {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-evenly;
+      padding: 2px 0 4px;
+    }
+    .hbar-row, .top8-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hbar-label {
+      width: 72px;
+      flex-shrink: 0;
+      text-align: right;
+      color: var(--text);
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    .top8-label {
+      width: 128px;
+      flex-shrink: 0;
+      text-align: right;
+      font-size: 12.5px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .hbar-grow, .top8-grow { flex: 1; min-width: 0; }
+    .hbar-unit {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+    .hbar-fill, .top8-fill {
+      flex: 1;
+      min-width: 8px;
+      height: 16px;
+      background: var(--bar);
+      border-radius: 2px;
+    }
+    .hbar-val {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .col-pane {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      grid-template-rows: 1fr 24px;
+      column-gap: 2px;
+    }
+    .y-axis {
+      grid-row: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      color: var(--muted);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 4px 0 0;
+    }
+    .col-plot { position: relative; border-bottom: 1px solid var(--axis); }
+    .gridline {
+      position: absolute;
+      left: 0; right: 0;
+      border-top: 1px solid var(--line);
+    }
+    .cols {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: stretch;
+      justify-content: space-around;
+      padding: 0 6px;
+    }
+    .col-item {
+      width: 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .col-num {
+      font-size: 12px;
+      color: #5c6e80;
+      margin-bottom: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .col-bar {
+      width: 36px;
+      border-radius: 3px 3px 0 0;
+    }
+    .x-axis {
+      grid-column: 2;
+      display: flex;
+      justify-content: space-around;
+      padding: 5px 6px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .x-axis span { width: 48px; text-align: center; white-space: nowrap; }
+
+    .donut-pane {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 148px;
+      align-items: center;
+    }
+    .donut-svg { width: 100%; height: 100%; min-height: 0; }
+    .legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-left: 2px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="board">
+    <section class="card span2">
+      <div class="card-head"><h3>供应商统计</h3><span class="kind">条形图</span></div>
+      <div class="card-body">
+        <div class="hbar-wrap">
+          <div class="hbar-row"><div class="hbar-label">江苏中化</div><div class="hbar-grow"><div class="hbar-unit" style="width:100%"><div class="hbar-fill"></div><span class="hbar-val">8起</span></div></div></div>
+          <div class="hbar-row"><div class="hbar-label">浙江巨化</div><div class="hbar-grow"><div class="hbar-unit" style="width:87.5%"><div class="hbar-fill"></div><span class="hbar-val">7起</span></div></div></div>
+          <div class="hbar-row"><div class="hbar-label">万华化学</div><div class="hbar-grow"><div class="hbar-unit" style="width:62.5%"><div class="hbar-fill"></div><span class="hbar-val">5起</span></div></div></div>
+          <div class="hbar-row"><div class="hbar-label">兴发集团</div><div class="hbar-grow"><div class="hbar-unit" style="width:50%"><div class="hbar-fill"></div><span class="hbar-val">4起</span></div></div></div>
+          <div class="hbar-row"><div class="hbar-label">关东化学</div><div class="hbar-grow"><div class="hbar-unit" style="width:50%"><div class="hbar-fill"></div><span class="hbar-val">4起</span></div></div></div>
+          <div class="hbar-row"><div class="hbar-label">其他供应商</div><div class="hbar-grow"><div class="hbar-unit" style="width:50%"><div class="hbar-fill"></div><span class="hbar-val">4起</span></div></div></div>
+        </div>
+        <div class="side-table">
+          <div class="th">供应商　|　起数　|　占比</div>
+          <div class="side-row"><span class="name">江苏中化</span><span class="num">8　-　25.0%</span></div>
+          <div class="side-row"><span class="name">浙江巨化</span><span class="num">7　-　21.9%</span></div>
+          <div class="side-row"><span class="name">万华化学</span><span class="num">5　-　15.6%</span></div>
+          <div class="side-row"><span class="name">兴发集团</span><span class="num">4　-　12.5%</span></div>
+          <div class="side-row"><span class="name">关东化学</span><span class="num">4　-　12.5%</span></div>
+          <div class="side-row"><span class="name">其他供应商</span><span class="num">4　-　12.5%</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span2">
+      <div class="card-head"><h3>问题大类</h3><span class="kind">饼状图</span></div>
+      <div class="card-body">
+        <div class="donut-pane">
+          <svg class="donut-svg" viewBox="0 0 300 256" preserveAspectRatio="xMidYMid meet">
+            <path d="M 102.00 202.48 A 86 86 0 0 1 156.23 42.74 L 152.05 74.46 A 54 54 0 0 0 118.00 174.77 Z" fill="#3B82F6"/>
+            <path d="M 156.23 42.74 A 86 86 0 0 1 230.82 122.38 L 198.88 124.47 A 54 54 0 0 0 152.05 74.46 Z" fill="#5BBCDE"/>
+            <path d="M 230.82 122.38 A 86 86 0 0 1 197.35 196.23 L 177.87 170.84 A 54 54 0 0 0 198.88 124.47 Z" fill="#F5A524"/>
+            <path d="M 197.35 196.23 A 86 86 0 0 1 133.77 213.26 L 137.95 181.54 A 54 54 0 0 0 177.87 170.84 Z" fill="#8E7CC3"/>
+            <path d="M 133.77 213.26 A 86 86 0 0 1 102.00 202.48 L 118.00 174.77 A 54 54 0 0 0 137.95 181.54 Z" fill="#C5CDD6"/>
+            <text x="42" y="78" font-size="12" fill="#7b8b9c">质量问题</text>
+            <polyline points="168,44 208,28 230,28" fill="none" stroke="#9aa8b6" stroke-width="1.2"/>
+            <text x="234" y="32" font-size="12" fill="#6b7c8d">43.8%</text>
+            <polyline points="218,150 238,178 256,178" fill="none" stroke="#F5A524" stroke-width="1.2"/>
+            <text x="260" y="182" font-size="12" fill="#d4891a">15.6%</text>
+          </svg>
+          <div class="legend">
+            <div class="legend-item"><span class="swatch" style="background:#3B82F6"></span>质量问题　43.8%</div>
+            <div class="legend-item"><span class="swatch" style="background:#5BBCDE"></span>包装问题　21.9%</div>
+            <div class="legend-item"><span class="swatch" style="background:#F5A524"></span>交付问题　15.6%</div>
+            <div class="legend-item"><span class="swatch" style="background:#8E7CC3"></span>资料问题　12.5%</div>
+            <div class="legend-item"><span class="swatch" style="background:#C5CDD6"></span>（空）　6.3%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span2">
+      <div class="card-head"><h3>事件类型统计</h3><span class="kind">饼状图</span></div>
+      <div class="card-body">
+        <div class="donut-pane">
+          <svg class="donut-svg" viewBox="0 0 300 256" preserveAspectRatio="xMidYMid meet">
+            <path d="M 102.00 202.48 A 86 86 0 0 1 122.74 44.93 L 131.02 75.84 A 54 54 0 0 0 118.00 174.77 Z" fill="#3B82F6"/>
+            <path d="M 122.74 44.93 A 86 86 0 0 1 213.23 75.65 L 187.84 95.13 A 54 54 0 0 0 131.02 75.84 Z" fill="#F5A524"/>
+            <path d="M 213.23 75.65 A 86 86 0 0 1 226.44 155.64 L 196.13 145.36 A 54 54 0 0 0 187.84 95.13 Z" fill="#8E7CC3"/>
+            <path d="M 226.44 155.64 A 86 86 0 0 1 167.26 211.07 L 158.98 180.16 A 54 54 0 0 0 196.13 145.36 Z" fill="#5BBCDE"/>
+            <path d="M 167.26 211.07 A 86 86 0 0 1 117.36 209.44 L 127.64 179.13 A 54 54 0 0 0 158.98 180.16 Z" fill="#9CCC65"/>
+            <path d="M 117.36 209.44 A 86 86 0 0 1 102.00 202.48 L 118.00 174.77 A 54 54 0 0 0 127.64 179.13 Z" fill="#C5CDD6"/>
+            <polyline points="148,40 188,24 214,24" fill="none" stroke="#9aa8b6" stroke-width="1.2"/>
+            <text x="218" y="28" font-size="12" fill="#6b7c8d">37.5%</text>
+            <polyline points="220,108 244,108 258,108" fill="none" stroke="#8E7CC3" stroke-width="1.2"/>
+            <text x="262" y="112" font-size="12" fill="#6b7c8d">15.6%</text>
+          </svg>
+          <div class="legend">
+            <div class="legend-item"><span class="swatch" style="background:#3B82F6"></span>IQC来料不良　37.5%</div>
+            <div class="legend-item"><span class="swatch" style="background:#F5A524"></span>交付延误　18.8%</div>
+            <div class="legend-item"><span class="swatch" style="background:#8E7CC3"></span>COA不符　15.6%</div>
+            <div class="legend-item"><span class="swatch" style="background:#5BBCDE"></span>包装破损　15.6%</div>
+            <div class="legend-item"><span class="swatch" style="background:#9CCC65"></span>数量短少　9.4%</div>
+            <div class="legend-item"><span class="swatch" style="background:#C5CDD6"></span>（空）　3.1%</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span3 center-kind">
+      <div class="card-head"><h3>问题小类统计TOP8</h3><span class="kind">条形图</span></div>
+      <div class="card-body">
+        <div class="top8">
+          <div class="top8-row"><div class="top8-label">金属离子超标　5起</div><div class="top8-grow"><div class="hbar-unit" style="width:55.6%"><div class="top8-fill"></div><span class="hbar-val">5起</span></div></div></div>
+          <div class="top8-row"><div class="top8-label">水分超标　4起</div><div class="top8-grow"><div class="hbar-unit" style="width:44.4%"><div class="top8-fill"></div><span class="hbar-val">4起</span></div></div></div>
+          <div class="top8-row"><div class="top8-label">颗粒超标　3起</div><div class="top8-grow"><div class="hbar-unit" style="width:33.3%"><div class="top8-fill"></div><span class="hbar-val">3起</span></div></div></div>
+          <div class="top8-row"><div class="top8-label">包装破损　3起</div><div class="top8-grow"><div class="hbar-unit" style="width:33.3%"><div class="top8-fill"></div><span class="hbar-val">3起</span></div></div></div>
+          <div class="top8-row"><div class="top8-label">延迟交货　3起</div><div class="top8-grow"><div class="hbar-unit" style="width:33.3%"><div class="top8-fill"></div><span class="hbar-val">3起</span></div></div></div>
+          <div class="top8-row"><div class="top8-label">COA信息不符　3起</div><div class="top8-grow"><div class="hbar-unit" style="width:33.3%"><div class="top8-fill"></div><span class="hbar-val">3起</span></div></div></div>
+          <div class="top8-row"><div class="top8-label">浓度偏差　2起</div><div class="top8-grow"><div class="hbar-unit" style="width:22.2%"><div class="top8-fill"></div><span class="hbar-val">2起</span></div></div></div>
+          <div class="top8-row"><div class="top8-label">其他小类　9起</div><div class="top8-grow"><div class="hbar-unit" style="width:100%"><div class="top8-fill"></div><span class="hbar-val">9起</span></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card span3">
+      <div class="card-head"><h3>物料信息统计</h3><span class="kind">条形图</span></div>
+      <div class="card-body">
+        <div class="col-pane">
+          <div class="y-axis"><span>10</span><span>8</span><span>6</span><span>4</span><span>2</span><span>0</span></div>
+          <div class="col-plot">
+            <div class="gridline" style="top:0%"></div>
+            <div class="gridline" style="top:20%"></div>
+            <div class="gridline" style="top:40%"></div>
+            <div class="gridline" style="top:60%"></div>
+            <div class="gridline" style="top:80%"></div>
+            <div class="cols">
+              <div class="col-item"><div class="col-num">9</div><div class="col-bar" style="height:calc(9 / 10 * 100% - 18px);background:#8ED3E8"></div></div>
+              <div class="col-item"><div class="col-num">7</div><div class="col-bar" style="height:calc(7 / 10 * 100% - 18px);background:#5BA8D9"></div></div>
+              <div class="col-item"><div class="col-num">6</div><div class="col-bar" style="height:calc(6 / 10 * 100% - 18px);background:#4A8AC4"></div></div>
+              <div class="col-item"><div class="col-num">5</div><div class="col-bar" style="height:calc(5 / 10 * 100% - 18px);background:#3A6EAA"></div></div>
+              <div class="col-item"><div class="col-num">3</div><div class="col-bar" style="height:calc(3 / 10 * 100% - 18px);background:#2A4F7A"></div></div>
+              <div class="col-item"><div class="col-num">2</div><div class="col-bar" style="height:calc(2 / 10 * 100% - 18px);background:#1A3358"></div></div>
+            </div>
+          </div>
+          <div class="x-axis">
+            <span>三甲胺</span><span>甲醇</span><span>液碱</span><span>IBC吨桶</span><span>HDPE桶</span><span>（空）</span>
+          </div>
+        </div>
+        <div class="side-table wide">
+          <div class="th">物料　|　起数　|　占比</div>
+          <div class="side-row"><span class="name">电子级三甲胺</span><span class="num">9　-　28.1%</span></div>
+          <div class="side-row"><span class="name">电子级甲醇</span><span class="num">7　-　21.9%</span></div>
+          <div class="side-row"><span class="name">高纯液碱</span><span class="num">6　-　18.8%</span></div>
+          <div class="side-row"><span class="name">IBC吨桶</span><span class="num">5　-　15.6%</span></div>
+          <div class="side-row"><span class="name">HDPE包装桶</span><span class="num">3　-　9.4%</span></div>
+          <div class="side-row"><span class="name">（空）</span><span class="num">2　-　6.3%</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
