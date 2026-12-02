@@ -277,7 +277,8 @@
       { name: "质量问题", count: 12, color: "#3B82F6" },
       { name: "包装问题", count: 5, color: "#22D3EE" },
       { name: "交付问题", count: 4, color: "#F59E0B" },
-      { name: "服务问题", count: 2, color: "#34D399" }
+      { name: "服务问题", count: 2, color: "#34D399" },
+      { name: "未定义", count: 1, color: "#94A3B8" }
     ];
     const materials = [
       { name: "电子级显影液", short: "显影液", count: 9, color: "#7dd3fc" },
@@ -354,7 +355,8 @@
       </div>`;
     }).join("");
 
-    $("cat1-legend").innerHTML = legendRows(cat1, TOTAL);
+    const cat1Total = cat1.reduce((s, d) => s + d.count, 0);
+    $("cat1-legend").innerHTML = legendRows(cat1, cat1Total);
 
     (function drawPie() {
       const host = $("pie-cat1");
@@ -362,7 +364,7 @@
       const cx = 168, cy = 128, rx = 124, ry = 56, depth = 22;
       let start = -90;
       const slices = cat1.map((d) => {
-        const sweep = d.count / TOTAL * 360;
+        const sweep = d.count / cat1Total * 360;
         const s = start, e = start + sweep;
         start = e;
         return { ...d, s, e, mid: (s + e) / 2 };
@@ -423,7 +425,7 @@
           });
           const item = slices.find((x) => x.name === g.dataset.name);
           tip.style.display = "block";
-          tip.innerHTML = `${item.name}<br><b>${item.count}起 · ${pct(item.count, TOTAL)}</b>`;
+          tip.innerHTML = `${item.name}<br><b>${item.count}起 · ${pct(item.count, cat1Total)}</b>`;
         });
         g.addEventListener("mousemove", (ev) => {
           const box = host.parentElement.getBoundingClientRect();
