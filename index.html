@@ -187,7 +187,7 @@
     }
     .x-axis span { width: 64px; text-align: center; }
 
-    .group-list { flex: 1; min-width: 0; padding-right: 4px; }
+    .group-list { flex: 1; min-width: 0; min-height: 0; padding-right: 4px; overflow-y: auto; }
     .g-head {
       display: flex; align-items: center; justify-content: space-between;
       padding: 6px 4px 4px; font-size: 14px; font-weight: 650; color: var(--title);
@@ -304,6 +304,9 @@
       ]},
       { group: "服务问题", color: "#34D399", items: [
         { name: "COA信息不符", count: 2 }
+      ]},
+      { group: "未定义", color: "#94A3B8", items: [
+        { name: "未定义", count: 1 }
       ]}
     ];
 
@@ -345,7 +348,7 @@
         <b>${pct(closedAll, TOTAL)}</b>
         <span>整体闭环率　${closedAll} / ${TOTAL} 已关闭</span>
       </div>`;
-    const rateRows = [...customers].sort((a, b) => b.closed / b.count - a.closed / a.count);
+    const rateRows = [...customers].sort((a, b) => a.closed / a.count - b.closed / b.count);
     $("rate-bars").innerHTML = rateRows.map((d) => {
       const rate = d.closed / d.count;
       return `<div class="hbar-row">
@@ -474,6 +477,7 @@
 
     (function () {
       const max = Math.max(...cat2.flatMap((g) => g.items.map((i) => i.count)));
+      const cat2Total = cat2.reduce((s, g) => s + g.items.reduce((a, i) => a + i.count, 0), 0);
       $("cat2-list").innerHTML = cat2.map((g) => {
         const sum = g.items.reduce((s, i) => s + i.count, 0);
         const rows = g.items.map((i) => `<div class="g-row">
@@ -482,7 +486,7 @@
           <div class="hbar-val">${i.count}起</div>
         </div>`).join("");
         return `<div>
-          <div class="g-head"><span>${g.group}</span><span class="cnt">${sum}起 · ${pct(sum, TOTAL)}</span></div>
+          <div class="g-head"><span>${g.group}</span><span class="cnt">${sum}起 · ${pct(sum, cat2Total)}</span></div>
           ${rows}
         </div>`;
       }).join("");
